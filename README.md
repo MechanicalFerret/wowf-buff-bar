@@ -7,7 +7,7 @@ Buff Bar is a movable bar of buttons for casting your class buffs and using buff
 - **Class buffs** (up to 4): buffs such as Power Word: Fortitude, Battle Shout, Mark of the Wild, Arcane Intellect, blessings and armors, depending on your class. They are cast on your friendly target, or on you if you have none, at your highest known rank.
 - **Flask, Battle Elixir, Guardian Elixir**: the highest level one in your bags.
 - **Scrolls**: one button per stat (Agility, Intellect, Protection, Spirit, Stamina, Strength), using your highest rank.
-- **Weapon buff**: oils, stones and poisons. Left click applies to your main hand, right click to your off hand.
+- **Weapon buff**: oils, stones and poisons. Left click applies to your main hand, right click to your off hand. Sharpening stones are only offered for edged weapons (swords, axes, daggers, polearms) and weightstones for blunt ones (maces, staves); fist weapons take either.
 - **Buff potion**: potions that give a buff, not healing or mana potions.
 - **Other buffs**: juju, zanza and similar items.
 - **Tracking**: Find Minerals, Find Herbs, Find Fish and Find Treasure, shown only for spells you know.

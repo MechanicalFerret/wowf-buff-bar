@@ -56,6 +56,7 @@ local SOULSTONES = { 5232, 16892, 16893, 16895, 16896, 22116 }
 local SOULSTONE_RANK = {}
 for rank, id in ipairs(SOULSTONES) do SOULSTONE_RANK[id] = rank end
 local soulstoneItem -- best Soulstone in the bags
+local stoneSig -- which stone types the equipped weapons accept (a change rescans the bags)
 
 -- every spell name in each exclusive group, for the player's class
 local EXCLUSIVE_NAMES = {}
@@ -212,6 +213,28 @@ end
 ---------------------------------------------------------------------------
 local scanTip = CreateFrame("GameTooltip", "BuffBarScanTip", UIParent, "GameTooltipTemplate")
 
+-- Sharpening stones only work on edged weapons and weightstones on blunt ones. Weapon subclasses:
+local EDGED_WEAPONS = { [0] = true, [1] = true, [6] = true, [7] = true, [8] = true, [15] = true, [17] = true } -- axes, polearm, swords, dagger, spear
+local BLUNT_WEAPONS = { [4] = true, [5] = true, [10] = true } -- maces, staves
+local FIST_WEAPON = 13 -- takes either
+
+-- Which stones the equipped weapons accept. Both are allowed while no known melee weapon is equipped.
+local function AllowedStones()
+	local edged, blunt = false, false
+	for _, slot in ipairs({ 16, 17 }) do
+		local id = GetInventoryItemID("player", slot)
+		if id then
+			local _, _, _, _, _, class, subclass = GetItemInfoInstant(id)
+			if class == 2 then
+				if EDGED_WEAPONS[subclass] or subclass == FIST_WEAPON then edged = true end
+				if BLUNT_WEAPONS[subclass] or subclass == FIST_WEAPON then blunt = true end
+			end
+		end
+	end
+	if not edged and not blunt then return { edged = true, blunt = true } end
+	return { edged = edged, blunt = blunt }
+end
+
 -- Works out which slot an item belongs to and how it ranks. Returns a table, false (not ours),
 -- or false with needsRetry set when the client hasn't loaded the item yet.
 local function Analyze(id)
@@ -316,6 +339,15 @@ local function Analyze(id)
 	end
 
 	local result = { cat = cat, rank = rank, minLevel = minLevel or 0, aura = (GetItemSpell and GetItemSpell(id)) or name }
+	if cat == "weaponBuff" then
+		local lname = name:lower()
+		if lname:find("weightstone", 1, true) or lname:find("weight stone", 1, true) or allText:find("blunt", 1, true) then
+			result.stone = "blunt"
+		elseif lname:find("sharpening stone", 1, true) or allText:find("sharpen", 1, true) or allText:find("edged", 1, true)
+			or allText:find("piercing", 1, true) or allText:find("slashing", 1, true) or allText:find("bladed", 1, true) then
+			result.stone = "edged"
+		end
+	end
 	analysis[id] = result
 	return result
 end
@@ -333,6 +365,7 @@ local function ScanItems()
 	needsRetry = false
 	local best = {}
 	local playerLevel = UnitLevel("player")
+	local stones = AllowedStones()
 	local seen = {}
 	for bag = 0, (NUM_BAG_SLOTS or 4) do
 		for slot = 1, (NumSlots(bag) or 0) do
@@ -340,7 +373,7 @@ local function ScanItems()
 			if id and not seen[id] then
 				seen[id] = true
 				local info = Analyze(id)
-				if info and info.minLevel <= playerLevel then
+				if info and info.minLevel <= playerLevel and (not info.stone or stones[info.stone]) then
 					local cur = best[info.cat]
 					-- exact ties: stack size decides (smaller first unless set to LARGE)
 					local better = not cur or info.rank > cur.rank
@@ -1044,7 +1077,16 @@ events:SetScript("OnEvent", function(_, event, arg1)
 	elseif event == "PLAYER_TARGET_CHANGED" then
 		if db.scanTarget then ns.UpdateAllActive() end
 	elseif event == "UNIT_INVENTORY_CHANGED" then
-		if arg1 == "player" then ns.UpdateAllActive() end
+		if arg1 == "player" then
+			ns.UpdateAllActive()
+			-- a new weapon type can change which stone is offered
+			local stones = AllowedStones()
+			local sig = (stones.edged and "e" or "") .. (stones.blunt and "b" or "")
+			if sig ~= stoneSig then
+				stoneSig = sig
+				ns.Refresh(true, false)
+			end
+		end
 	elseif event == "BAG_UPDATE_COOLDOWN" or event == "SPELL_UPDATE_COOLDOWN" then
 		UpdateCooldowns()
 	elseif event == "BAG_UPDATE_DELAYED" then
