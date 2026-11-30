@@ -9,7 +9,7 @@ A movable bar of buttons for your class buffs and buffing consumables, for World
 - **Scrolls:** one button per stat, highest rank.
 - **Weapon buff:** oils, stones and poisons. Left click for main hand, right click for off hand. Sharpening stones only show for edged weapons and weightstones for blunt ones.
 - **Buff potion and other buffs:** buff potions, juju, zanza and similar.
-- **Tracking:** Find Minerals, Herbs, Fish and Treasure, for spells you know.
+- **Tracking:** Find Minerals, Herbs, Fish and Treasure, for spells you know. Hidden while that tracking is on.
 - **Soulstone (Warlock):** creates a Soulstone or uses the best one in your bags.
 - Active buffs can be dimmed with time left, hidden, or ignored. Buffs that can't stack count as active when any one is on you.
 

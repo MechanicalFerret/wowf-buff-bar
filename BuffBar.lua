@@ -68,7 +68,7 @@ for _, entry in ipairs(CLASS_BUFFS[CLASS] or {}) do
 	end
 end
 -- Tracking spells from professions and racials (Find Minerals/Herbs/Fish: Mining, Herbalism, Fishing;
--- Find Treasure: Dwarf). Each button counts as active only while its own tracking is on, so you can switch.
+-- Find Treasure: Dwarf). They are never dimmed or hidden, so you can always switch.
 local TRACKING = {
 	{ "Find Minerals" },
 	{ "Find Herbs" },
@@ -516,9 +516,14 @@ local function FormatTime(sec)
 	return string.format("%d", math.max(sec, 0))
 end
 
+-- A button leaves the bar while its buff is up: every button in HIDE mode, tracking spells always
+local function HidesWhenActive(b)
+	return db.activeMode == "HIDE" or b.slot.group == "tracking"
+end
+
 -- Sets b.active (never in combat; a failed read counts as inactive). Needs BeginPass first.
 local function Evaluate(b)
-	if db.activeMode == "OFF" or InCombatLockdown() or not (b.itemID or b.spellID) then
+	if (db.activeMode == "OFF" and b.slot.group ~= "tracking") or InCombatLockdown() or not (b.itemID or b.spellID) then
 		b.active = false
 		return false
 	end
@@ -551,7 +556,7 @@ end
 -- Returns true while a countdown is shown. Other modes never dim.
 local function ApplyActive(b)
 	if InCombatLockdown() or not (b.itemID or b.spellID) then return false end
-	if db.activeMode ~= "DIM" then
+	if db.activeMode ~= "DIM" or b.slot.group == "tracking" then
 		b.icon:SetAlpha(1)
 		b.timer:SetText("")
 		return false
@@ -739,7 +744,7 @@ function Layout()
 	ApplyPosition()
 
 	local shown, needTicker = 0, false
-	local hideActive = db.activeMode == "HIDE" and not Movable()
+	local movable = Movable()
 	for _, slot in ipairs(SLOTS) do
 		local b = buttons[slot.key]
 		local s = SlotData(slot)
@@ -754,7 +759,7 @@ function Layout()
 		-- a Soulstone in the bags is used; without one the button creates it
 		if b.soulstone and soulstoneItem then b.itemID = soulstoneItem; b.spellID = nil end
 		-- HIDE mode: a buff that is already on you leaves the bar until it fades
-		if s and hideActive then Evaluate(b) else b.active = false end
+		if s and not movable and HidesWhenActive(b) then Evaluate(b) else b.active = false end
 		-- class slots only ever appear when you know the spell
 		local visible = db.show[slot.group]
 			and (s or (not db.hideEmpty and not slot.spell))
@@ -886,22 +891,22 @@ function ns.SetLocked(locked)
 	Layout()
 end
 
--- Re-reads auras: dims buttons, or re-lays-out when buffs come and go in HIDE mode
+-- Re-reads auras: dims buttons, or re-lays-out when hiding buffs come and go
 function UpdateActiveStates()
 	if not db or not bar or InCombatLockdown() then return end
 	BeginPass()
-	if db.activeMode == "HIDE" and not Movable() then
+	if not Movable() then
 		local changed = false
 		for _, slot in ipairs(SLOTS) do
 			local b = buttons[slot.key]
-			if b.itemID or b.spellID then
+			if (b.itemID or b.spellID) and HidesWhenActive(b) then
 				local was = b.active and true or false
 				Evaluate(b)
 				if (b.active and true or false) ~= was then changed = true end
 			end
 		end
 		if changed then Layout() end
-		return
+		if db.activeMode == "HIDE" then return end
 	end
 	local needTicker = false
 	for _, slot in ipairs(SLOTS) do
