@@ -1,7 +1,8 @@
 ## Interface: 16001, 11507, 11509
 ## Title: Buff Bar
 ## Notes: A movable bar of clickable buttons for your class buffs, flasks, elixirs, scrolls, weapon buffs and other buffing consumables.
-## Version: 1.0.5
+## Version: 1.0.6
+## IconTexture: Interface\Icons\Spell_Nature_RockBiter
 ## SavedVariables: BuffBarDB
 
 BuffBar.lua
