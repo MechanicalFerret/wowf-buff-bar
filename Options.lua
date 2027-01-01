@@ -1,6 +1,6 @@
 local ADDON, ns = ...
 
-local panel, category
+local panel, canvas, category
 local refreshers = {}
 
 -- Section title with a thin rule under it
@@ -244,15 +244,15 @@ function ns.OpenOptions()
 	if Settings and Settings.OpenToCategory then
 		Settings.OpenToCategory(category.GetID and category:GetID() or category.ID)
 	elseif InterfaceOptionsFrame_OpenToCategory then
-		InterfaceOptionsFrame_OpenToCategory(panel)
-		InterfaceOptionsFrame_OpenToCategory(panel)
+		InterfaceOptionsFrame_OpenToCategory(canvas)
+		InterfaceOptionsFrame_OpenToCategory(canvas)
 	end
 end
 
 -- Both bar addons share one "Adaptable Bars" settings category; whichever loads first creates it.
 local PARENT_NAME = "Adaptable Bars"
 
-local function RegisterPanel(panel)
+local function RegisterPanel(canvas)
 	local parent = _G.AdaptableBarsCategory
 	if not parent then
 		local home = CreateFrame("Frame")
@@ -274,20 +274,27 @@ local function RegisterPanel(panel)
 	end
 
 	if Settings and Settings.RegisterCanvasLayoutSubcategory and parent and parent.GetID then
-		category = Settings.RegisterCanvasLayoutSubcategory(parent, panel, panel.name)
+		category = Settings.RegisterCanvasLayoutSubcategory(parent, canvas, canvas.name)
 	elseif Settings and Settings.RegisterCanvasLayoutCategory then
-		category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
+		category = Settings.RegisterCanvasLayoutCategory(canvas, canvas.name)
 		Settings.RegisterAddOnCategory(category)
 	elseif InterfaceOptions_AddCategory then
-		panel.parent = PARENT_NAME
-		InterfaceOptions_AddCategory(panel)
+		canvas.parent = PARENT_NAME
+		InterfaceOptions_AddCategory(canvas)
 	end
 end
 
 function ns.BuildOptions()
 	local db = ns.GetDB()
-	panel = CreateFrame("Frame")
-	panel.name = "Buff Bar"
+	-- the settings window shows this canvas; everything sits in a scrolling child frame
+	canvas = CreateFrame("Frame")
+	canvas.name = "Buff Bar"
+	local scroll = CreateFrame("ScrollFrame", nil, canvas, "UIPanelScrollFrameTemplate")
+	scroll:SetPoint("TOPLEFT", 0, -4)
+	scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+	panel = CreateFrame("Frame", nil, scroll)
+	panel:SetSize(620, 700)
+	scroll:SetScrollChild(panel)
 
 	local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalHuge")
 	title:SetPoint("TOPLEFT", 16, -16)
@@ -368,17 +375,19 @@ function ns.BuildOptions()
 		end
 	end
 
+	panel:SetHeight(math.max(560, -(classTop - 68 - (ns.MAX_CLASS_SLOTS - 1) * 24) + 40))
+
 	-- The settings window can show the panel without a usable OnShow, so sync on
 	-- every hook it offers and once up front.
 	local function refresh()
 		for _, fn in ipairs(refreshers) do fn() end
 	end
-	panel.OnRefresh = refresh
-	panel:SetScript("OnShow", function()
+	canvas.OnRefresh = refresh
+	canvas:SetScript("OnShow", function()
 		refresh()
 		C_Timer.After(0, refresh)
 	end)
 	refresh()
 
-	RegisterPanel(panel)
+	RegisterPanel(canvas)
 end

@@ -4,7 +4,7 @@ A movable bar of buttons for your class buffs and buffing consumables, for World
 
 ## Features
 
-- **Class buffs:** up to 4 buffs for your class, cast on your friendly target (or you) at your highest rank. Each can be turned off.
+- **Class buffs:** your class buffs (including Paladin auras), cast on your friendly target (or you) at your highest rank. Each can be turned off.
 - **Flask, Battle Elixir, Guardian Elixir:** the highest level one in your bags.
 - **Scrolls:** one button per stat, highest rank.
 - **Weapon buff:** oils, stones and poisons. Left click for main hand, right click for off hand. Sharpening stones only show for edged weapons and weightstones for blunt ones.
